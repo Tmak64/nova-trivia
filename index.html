@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nova</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Spectral:ital,wght@0,300;0,400;0,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Night sky, one idea: a rare answer burns brighter. Motion is the payoff, so it is
+   opt-out (body.calm) rather than silently killed. Single centred 680px column. */
+:root{
+  --ink:#06070c; --panel:#0b0d15; --panel2:#11141f; --line:rgba(233,227,212,.13);
+  --bone:#e9e3d4; --dim:#948f80; --glow:#f5c16c; --hot:#ff6b43; --cool:#bfe3ff;
+  --display:'Instrument Serif',Georgia,serif;
+  --body:'Spectral',Georgia,serif;
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--ink);color:var(--bone);font-family:var(--body);font-weight:300;
+  font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;text-wrap:balance}
+button{font-family:var(--mono);color:inherit;cursor:pointer}
+input{font-family:var(--body)}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+.eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:.17em;text-transform:uppercase;color:var(--dim);margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:13px 24px;border-radius:2px;
+  font-size:12px;letter-spacing:.14em;text-transform:uppercase;background:var(--hot);color:#180602;
+  border:1px solid var(--hot);font-weight:600;transition:transform .15s,box-shadow .2s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 8px 26px -10px var(--hot)}
+.btn.ghost{background:transparent;color:var(--bone);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--dim);box-shadow:none}
+.btn.sm{padding:9px 15px;font-size:10px}
+.btn:disabled{opacity:.4;cursor:default;transform:none;box-shadow:none}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes ignite{0%{transform:scale(.08);opacity:0}38%{opacity:1}62%{transform:scale(1.28)}
+  80%{transform:scale(.94)}100%{transform:scale(1);opacity:1}}
+@keyframes pulse{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.07);filter:brightness(1.28)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes ringOut{from{transform:scale(.25);opacity:.95;border-width:2px}to{transform:scale(2.6);opacity:0;border-width:1px}}
+@keyframes shake{0%,100%{transform:none}15%{transform:translateX(-9px)}30%{transform:translateX(8px)}
+  45%{transform:translateX(-6px)}60%{transform:translateX(5px)}80%{transform:translateX(-2px)}}
+@keyframes camshake{0%,100%{transform:none}12%{transform:translate(3px,-4px) rotate(.25deg)}
+  28%{transform:translate(-5px,3px) rotate(-.3deg)}45%{transform:translate(4px,2px) rotate(.2deg)}
+  65%{transform:translate(-2px,-2px)}85%{transform:translate(1px,1px)}}
+@keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.45)}100%{transform:scale(1)}}
+@keyframes letterIn{from{opacity:0;transform:translateY(16px) scale(.8);filter:blur(7px)}to{opacity:1;transform:none;filter:none}}
+@keyframes pillIn{0%{opacity:0;transform:scale(.4)}60%{transform:scale(1.18)}100%{opacity:1;transform:scale(1)}}
+@keyframes fizzle{0%{transform:scale(1);opacity:.75}100%{transform:scale(.25);opacity:0}}
+@keyframes chipRing{from{box-shadow:0 0 0 0 currentColor;opacity:.9}to{box-shadow:0 0 0 14px transparent;opacity:1}}
+@keyframes glowPulse{0%,100%{text-shadow:none}40%{text-shadow:0 0 18px var(--glow),0 0 40px var(--glow)}}
+@keyframes breathe{0%,100%{opacity:.5}50%{opacity:1}}
+@keyframes flyIn{from{opacity:0;transform:translateY(26px) scale(.7)}to{opacity:1;transform:none}}
+@keyframes vignette{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
+body.calm *,body.calm *::before,body.calm *::after{animation:none!important;transition:none!important}
+</style>
+</head>
+<body>
+
+<style>
+#sky,#fx{position:fixed;inset:0;pointer-events:none}
+#sky{z-index:0}
+#fx{z-index:4}
+#tint{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0}
+.wrap{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:column;
+  max-width:680px;margin:0 auto;padding:0 20px 36px}
+.wrap.quake{animation:camshake .52s cubic-bezier(.36,.07,.19,.97)}
+</style>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div id="tint" aria-hidden="true"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="wrap" id="wrap">
+
+<style>
+.rail{display:flex;align-items:center;gap:12px;padding:18px 0 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.mark{font-family:var(--display);font-size:23px;letter-spacing:.06em;line-height:1;cursor:pointer}
+.mark span{color:var(--glow)}
+.sp{flex:1 1 20px}
+.motion{background:none;border:1px solid var(--line);border-radius:999px;padding:5px 11px;
+  font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
+.motion:hover{color:var(--bone);border-color:var(--dim)}
+.motion b{color:var(--glow);font-weight:500}
+.rank{display:flex;flex-direction:column;gap:5px;min-width:150px}
+.rank-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.rank-name{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.rank-xp{font-family:var(--mono);font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums}
+.meter{height:3px;background:rgba(233,227,212,.1);border-radius:2px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--hot),var(--glow));
+  transition:width .9s cubic-bezier(.2,.7,.2,1);box-shadow:0 0 12px var(--glow)}
+.banner{width:100%;margin:10px 0 0;font-family:var(--mono);font-size:10.5px;color:var(--hot);display:none}
+.banner.on{display:block}
+.nav{display:flex;gap:4px;padding:12px 0 0;border-bottom:1px solid var(--line)}
+.nav button{background:none;border:none;border-bottom:2px solid transparent;padding:9px 14px;
+  font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:-1px}
+.nav button.on{color:var(--bone);border-bottom-color:var(--hot)}
+.nav button:hover{color:var(--bone)}
+</style>
+<header class="rail">
+  <div class="mark" id="markBtn">NO<span>V</span>A</div>
+  <div class="sp"></div>
+  <button class="motion" id="motionBtn" type="button">Motion <b id="motionState">on</b></button>
+  <div class="rank">
+    <div class="rank-top"><span class="rank-name" id="rankName">Stargazer</span>
+    <span class="rank-xp" id="rankXp">0 / 700</span></div>
+    <div class="meter"><i id="rankBar"></i></div>
+  </div>
+  <p class="banner" id="calmHint">Your device asks for reduced motion, so effects are off. Tap Motion to turn them on.</p>
+  <p class="banner" id="netHint"></p>
+</header>
+<nav class="nav" id="nav">
+  <button data-tab="home" class="on">Play</button>
+  <button data-tab="ranks">Ranks</button>
+  <button data-tab="groups">Groups</button>
+</nav>
+
+<style>
+.screen{display:none;flex:1 1 auto;padding:28px 0 0}
+.screen.on{display:block;animation:rise .45s ease both}
+.lede{font-size:clamp(27px,5.8vw,42px);line-height:1.1;margin:6px 0 14px}
+.lede i{font-style:italic;color:var(--glow)}
+.sub{max-width:52ch;opacity:.82;margin:0 0 26px}
+.daily{border:1px solid var(--glow);border-radius:2px;background:linear-gradient(180deg,rgba(245,193,108,.08),transparent);
+  padding:18px 20px;margin-bottom:22px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.daily-txt{flex:1 1 220px;min-width:0}
+.daily-txt b{font-family:var(--display);font-size:21px;display:block;color:var(--glow)}
+.daily-txt small{color:var(--dim);font-size:12.5px;display:block;margin-top:2px}
+.daily.done{border-color:var(--line);background:var(--panel)}
+.packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:8px;margin-bottom:24px}
+.pack{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:2px;padding:12px 13px;
+  transition:border-color .2s,transform .15s;font-family:var(--body);color:var(--bone)}
+.pack:hover{border-color:var(--dim);transform:translateY(-2px)}
+.pack.on{border-color:var(--hot);background:var(--panel2)}
+.pack b{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.07em;text-transform:uppercase;margin-bottom:3px}
+.pack small{display:block;font-size:11.5px;color:var(--dim);line-height:1.35}
+.pack i{display:block;font-style:normal;font-family:var(--mono);font-size:9.5px;color:var(--glow);margin-top:5px}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:28px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:1px;
+  background:var(--line);border:1px solid var(--line);border-radius:2px;overflow:hidden}
+.stat{background:var(--panel);padding:13px 15px}
+.stat b{display:block;font-family:var(--mono);font-size:20px;font-weight:500;color:var(--glow);
+  font-variant-numeric:tabular-nums;line-height:1.2}
+.stat span{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--dim);margin-top:4px}
+.stat small{display:block;font-size:12px;color:var(--dim);margin-top:4px}
+.nickrow{display:flex;gap:8px;align-items:center;margin:0 0 22px;flex-wrap:wrap}
+.nickrow label{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.nickrow input{background:var(--panel);border:1px solid var(--line);border-radius:2px;color:var(--bone);
+  padding:9px 12px;font-size:15px;max-width:190px}
+.nickrow input:focus{border-color:var(--hot);outline:none}
+</style>
+<section class="screen on" id="homeScreen">
+  <p class="eyebrow">Rare-answer trivia &middot; alpha 0.4</p>
+  <h1 class="lede">The rarer your answer, the <i>brighter</i> it burns.</h1>
+  <p class="sub">Every question has dozens of right answers and almost everybody reaches for the same few.
+  Name one nobody else would and you light up the sky.</p>
+
+  <div class="daily" id="dailyCard">
+    <div class="daily-txt"><b id="dailyTitle">Today's seven</b><small id="dailySub">Same seven questions for everyone, every day.</small></div>
+    <button class="btn" id="startDaily">Play daily</button>
+  </div>
+
+  <p class="eyebrow" style="margin-bottom:9px">Packs</p>
+  <div class="packs" id="packGrid"></div>
+
+  <div class="btn-row">
+    <button class="btn" id="startRun">Play pack</button>
+    <button class="btn ghost" id="startPractice">Endless practice</button>
+  </div>
+
+  <div class="nickrow">
+    <label for="nickInput">Name on the board</label>
+    <input id="nickInput" maxlength="16" placeholder="Pick a name" autocomplete="off">
+    <button class="btn ghost sm" id="saveNick">Save</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="sBest">0</b><span>best game</span></div>
+    <div class="stat"><b id="sRare">&mdash;</b><span>rarest answer</span><small id="sRareWhat">nothing yet</small></div>
+    <div class="stat"><b id="sRuns">0</b><span>games played</span></div>
+    <div class="stat"><b id="sTotal">0</b><span>points earned</span></div>
+  </div>
+</section>
+
+<style>
+.subnav{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+.subnav button{background:none;border:1px solid var(--line);border-radius:999px;padding:6px 14px;
+  font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.subnav button.on{color:var(--bone);border-color:var(--hot)}
+.board{border-top:1px solid var(--line)}
+.brow{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:baseline;padding:12px 2px;
+  border-bottom:1px solid var(--line);font-size:15px}
+.brow .n{font-family:var(--mono);font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+.brow .who{min-width:0;overflow-wrap:anywhere}
+.brow .who small{display:block;font-size:11.5px;color:var(--dim)}
+.brow .pts{font-family:var(--mono);font-size:14px;color:var(--glow);font-variant-numeric:tabular-nums}
+.brow.me{background:rgba(255,107,67,.07)}
+.brow.me .who{color:var(--hot)}
+.empty{color:var(--dim);font-size:14.5px;padding:22px 0}
+</style>
+<section class="screen" id="ranksScreen">
+  <h2 class="lede" style="font-size:clamp(24px,5vw,34px)">Leaderboard</h2>
+  <div class="subnav" id="boardNav">
+    <button data-board="daily" class="on">Today</button>
+    <button data-board="best">All time</button>
+  </div>
+  <div class="board" id="boardList"><p class="empty">Loading&hellip;</p></div>
+</section>
+
+<style>
+.gcard{border:1px solid var(--line);border-radius:2px;background:var(--panel);padding:16px 18px;margin-bottom:14px}
+.gcard h3{font-size:19px;margin-bottom:3px}
+.gcard .code{font-family:var(--mono);font-size:11px;color:var(--glow);letter-spacing:.14em}
+.gform{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.gform input{flex:1 1 150px;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:2px;
+  color:var(--bone);padding:11px 13px;font-size:15px}
+.gform input:focus{border-color:var(--hot);outline:none}
+.glist{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.gchip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 14px;
+  font-size:11px;letter-spacing:.08em;color:var(--dim);font-family:var(--mono)}
+.gchip.on{border-color:var(--hot);color:var(--bone)}
+</style>
+<section class="screen" id="groupsScreen">
+  <h2 class="lede" style="font-size:clamp(24px,5vw,34px)">Groups</h2>
+  <p class="sub" style="margin-bottom:20px">Make a group, share the code, and only those players show on its board.</p>
+  <div class="gcard">
+    <p class="eyebrow" style="margin-bottom:8px">Start one</p>
+    <div class="gform">
+      <input id="gName" maxlength="24" placeholder="Group name" autocomplete="off">
+      <button class="btn sm" id="gCreate">Create</button>
+    </div>
+    <p class="eyebrow" style="margin:14px 0 8px">Or join with a code</p>
+    <div class="gform">
+      <input id="gCode" maxlength="8" placeholder="ABC123" autocomplete="off" style="text-transform:uppercase">
+      <button class="btn ghost sm" id="gJoin">Join</button>
+    </div>
+    <p class="banner" id="gMsg" style="color:var(--glow)"></p>
+  </div>
+  <div class="glist" id="gList"></div>
+  <div class="board" id="gBoard"></div>
+</section>
+
+<style>
+.phead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.tally{font-family:var(--mono);font-size:14px;color:var(--glow);font-variant-numeric:tabular-nums;display:inline-block}
+.tally.bump{animation:pop .5s cubic-bezier(.2,.8,.2,1),glowPulse .7s ease}
+.clock{height:2px;background:rgba(233,227,212,.1);border-radius:2px;overflow:hidden;margin-bottom:26px}
+.clock i{display:block;height:100%;width:100%;background:var(--dim);transition:width .1s linear}
+.clock.warn i{background:var(--hot);box-shadow:0 0 10px var(--hot);animation:breathe .9s ease-in-out infinite}
+.q{font-size:clamp(23px,4.6vw,33px);line-height:1.2;margin:10px 0 24px;animation:rise .45s ease both}
+.ask{display:flex;gap:10px;flex-wrap:wrap}
+.ask.wrong{animation:shake .45s cubic-bezier(.36,.07,.19,.97)}
+.ask.gone{display:none}
+.ask input{flex:1 1 220px;min-width:0;background:var(--panel);border:1px solid var(--line);
+  border-bottom-color:var(--dim);border-radius:2px;color:var(--bone);font-size:18px;padding:13px 15px;
+  transition:border-color .2s,box-shadow .2s}
+.ask input:focus{border-color:var(--hot);outline:none;box-shadow:0 0 22px -8px var(--hot)}
+.ask input::placeholder{color:#565241}
+.hintbtn{background:none;border:1px dashed var(--line);color:var(--dim);border-radius:2px;padding:0 15px;
+  font-size:10px;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+.hintbtn:hover:not(:disabled){color:var(--bone);border-color:var(--dim)}
+.hintbtn:disabled{opacity:.3;cursor:default}
+.note{font-family:var(--mono);font-size:11.5px;color:var(--hot);margin:11px 0 0;min-height:1.3em}
+.note button{background:none;border:1px solid var(--hot);color:var(--hot);border-radius:999px;
+  padding:3px 11px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;margin-left:8px}
+.note button:hover{background:var(--hot);color:#180602}
+.chips{display:flex;gap:7px;margin-top:24px;flex-wrap:wrap;position:relative;z-index:3}
+.chip{width:12px;height:12px;border-radius:50%;border:1px solid var(--line)}
+.chip.cur{border-color:var(--hot);animation:breathe 1.6s ease-in-out infinite}
+.chip.lit{border-color:transparent;animation:pop .55s cubic-bezier(.2,.8,.2,1),chipRing .7s ease both}
+</style>
+<section class="screen" id="playScreen">
+  <div class="phead">
+    <p class="eyebrow" id="progress">Question 1 of 7</p>
+    <p class="tally" id="tally">0</p>
+  </div>
+  <div class="clock" id="clock"><i id="clockBar"></i></div>
+  <p class="eyebrow" id="cat">Geography</p>
+  <h2 class="q" id="question">&nbsp;</h2>
+  <form class="ask" id="askForm" autocomplete="off">
+    <input id="answerInput" type="text" placeholder="Type an answer&hellip;" aria-label="Your answer"
+      autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button class="btn" type="submit" id="submitBtn">Answer</button>
+    <button class="hintbtn" type="button" id="hintBtn">Hint <span id="hintCount">1</span></button>
+  </form>
+  <p class="note" id="note" role="status" aria-live="polite"></p>
+  <div class="chips" id="chips"></div>
+
+  <style>
+  .result{display:none;margin-top:2px}
+  .result.on{display:block}
+  .stage{position:relative;height:230px;display:grid;place-items:center}
+  .star{position:relative;width:var(--s,90px);height:var(--s,90px);display:grid;place-items:center;
+    animation:ignite .8s cubic-bezier(.2,.9,.2,1) both}
+  .star.alive .core{animation:pulse 2.4s ease-in-out .9s infinite}
+  .core{position:absolute;inset:0;border-radius:50%;
+    background:radial-gradient(circle,#fff 0%,#ffeed2 16%,var(--c,#f5c16c) 42%,transparent 70%)}
+  .ray{position:absolute;width:280%;height:280%;opacity:.62;animation:spin 26s linear infinite;
+    background:linear-gradient(90deg,transparent 43%,var(--c,#f5c16c) 50%,transparent 57%),
+               linear-gradient(0deg,transparent 45%,var(--c,#f5c16c) 50%,transparent 55%);
+    -webkit-mask-image:radial-gradient(circle,#000 0%,transparent 60%);
+    mask-image:radial-gradient(circle,#000 0%,transparent 60%)}
+  .ring{position:absolute;width:160%;height:160%;border-radius:50%;border:2px solid var(--c,#f5c16c);
+    animation:ringOut 1.15s cubic-bezier(.1,.7,.2,1) both}
+  .star.dead{animation:fizzle .7s ease both}
+  .verdict{text-align:center;margin-bottom:18px}
+  .verdict h3{font-size:clamp(26px,5.4vw,37px);line-height:1.14;margin-bottom:8px}
+  .verdict h3 span{display:inline-block;animation:letterIn .5s cubic-bezier(.2,.8,.2,1) both}
+  .readas{font-family:var(--mono);font-size:10.5px;color:var(--dim);margin:0 0 8px}
+  .tier{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;
+    border:1px solid currentColor;border-radius:999px;padding:4px 12px;display:inline-block;
+    animation:pillIn .55s cubic-bezier(.2,.8,.2,1) .35s both}
+  .points{font-family:var(--mono);font-size:44px;color:var(--glow);font-variant-numeric:tabular-nums;
+    line-height:1;margin:16px 0 4px;display:inline-block}
+  .points.kick{animation:pop .3s ease}
+  .points small{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin-top:8px}
+  .rarity{margin:22px 0 18px}
+  .rarity-bar{height:6px;border-radius:3px;background:rgba(233,227,212,.09);position:relative;overflow:hidden}
+  .rarity-bar i{position:absolute;inset:0 auto 0 0;width:0;border-radius:3px;
+    background:linear-gradient(90deg,rgba(245,193,108,.45),var(--hot));
+    box-shadow:0 0 16px var(--hot);transition:width 1.15s cubic-bezier(.2,.8,.2,1)}
+  .rarity-legend{display:flex;justify-content:space-between;margin-top:7px;gap:10px}
+  .rarity-legend span{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+  .live{color:var(--cool)}
+  .common{display:flex;justify-content:space-between;gap:14px;align-items:baseline;
+    border-top:1px solid var(--line);padding-top:14px;font-size:15px;animation:flyIn .5s ease .55s both}
+  .common em{font-style:normal;font-family:var(--mono);font-size:10px;letter-spacing:.11em;
+    text-transform:uppercase;color:var(--dim);display:block;margin-bottom:3px}
+  .common .v{font-family:var(--mono);font-size:12px;color:var(--dim);white-space:nowrap}
+  .next-row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;animation:flyIn .5s ease .8s both}
+  .flyer{position:fixed;z-index:6;font-family:var(--mono);font-size:19px;color:var(--glow);
+    pointer-events:none;text-shadow:0 0 16px var(--glow);font-variant-numeric:tabular-nums}
+  </style>
+  <div class="result" id="result">
+    <div class="stage" id="stage"></div>
+    <div class="verdict">
+      <h3 id="rAnswer">&nbsp;</h3>
+      <p class="readas" id="rReadAs"></p>
+      <span class="tier" id="rTier">&nbsp;</span>
+      <div class="points" id="rPoints">0<small>points</small></div>
+    </div>
+    <div class="rarity">
+      <div class="rarity-bar"><i id="rBar"></i></div>
+      <div class="rarity-legend"><span>everybody says it</span><span id="rPct">&mdash;</span><span>almost nobody</span></div>
+    </div>
+    <div class="common">
+      <div><em>Most people said</em><span id="rCommon">&mdash;</span></div>
+      <div class="v" id="rCommonV">&mdash;</div>
+    </div>
+    <div class="next-row"><button class="btn" id="nextBtn">Next</button></div>
+  </div>
+</section>
+
+<style>
+.final{font-size:clamp(28px,6.4vw,46px);line-height:1.06;margin:4px 0 8px}
+.final i{font-style:italic;color:var(--glow)}
+.finalsub{font-family:var(--mono);font-size:13px;color:var(--dim);margin:0 0 20px;font-variant-numeric:tabular-nums}
+.strip{display:flex;gap:9px;margin:0 0 24px;align-items:center;flex-wrap:wrap}
+.sdot{width:16px;height:16px;border-radius:50%;animation:ignite .55s cubic-bezier(.2,.9,.2,1) both}
+.sdot.none{background:none;border:1px solid var(--line);width:14px;height:14px}
+.levelup{border:1px solid var(--glow);border-radius:2px;padding:15px 18px;margin-bottom:22px;
+  background:rgba(245,193,108,.07);display:none}
+.levelup.on{display:block;animation:flyIn .6s cubic-bezier(.2,.8,.2,1) both}
+.levelup b{font-family:var(--display);font-size:20px;color:var(--glow);display:block;margin-bottom:3px}
+.levelup p{margin:0;font-size:14px;opacity:.86}
+.log{border-top:1px solid var(--line);margin-bottom:24px}
+.logrow{display:grid;grid-template-columns:14px 1fr auto auto;gap:13px;align-items:baseline;
+  padding:12px 2px;border-bottom:1px solid var(--line);font-size:15px;animation:flyIn .45s ease both}
+.logrow .d{width:9px;height:9px;border-radius:50%}
+.logrow .a{min-width:0;overflow-wrap:anywhere}
+.logrow .a s{color:var(--dim);text-decoration:none;font-style:italic;opacity:.75}
+.logrow .m{font-family:var(--mono);font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+.logrow .p{font-family:var(--mono);font-size:13px;color:var(--glow);text-align:right;font-variant-numeric:tabular-nums}
+</style>
+<section class="screen" id="endScreen">
+  <p class="eyebrow" id="endEyebrow">Game over</p>
+  <h2 class="final" id="endFinal">&nbsp;</h2>
+  <p class="finalsub" id="endSub">&nbsp;</p>
+  <div class="strip" id="endStrip"></div>
+  <div class="levelup" id="levelUp"><b id="luName">&nbsp;</b><p id="luPerk">&nbsp;</p></div>
+  <div class="log" id="endLog"></div>
+  <div class="btn-row">
+    <button class="btn" id="againBtn">Play again</button>
+    <button class="btn ghost" id="copyBtn">Copy score</button>
+    <button class="btn ghost" id="boardBtn">Leaderboard</button>
+    <button class="btn ghost" id="homeBtn">Home</button>
+  </div>
+</section>
+
+<style>.foot{border-top:1px solid var(--line);margin-top:auto;padding-top:16px;font-size:12px;color:var(--dim);line-height:1.6}
+.foot b{color:var(--bone);font-weight:400}</style>
+<footer class="foot">
+  <p><b>Alpha 0.4.</b> <span id="footStats">46 questions, 2456 accepted answers across 8 packs.</span>
+  Rarity starts from hand-written estimates and shifts toward real data as people answer &mdash;
+  a percentage marked <span class="live">live</span> is measured, not guessed.</p>
+</footer>
+
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>

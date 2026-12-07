@@ -2,9 +2,9 @@ import express from "express";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { openDb, makeStore } from "./lib/db.js";
-import { questionById, norm, packIds, BANK } from "./lib/catalogue.js";
-import { scoreAnswer } from "./lib/score.js";
+import { openDb, makeStore } from "./db.js";
+import { questionById, norm, packIds, BANK } from "./catalogue.js";
+import { scoreAnswer } from "./score.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -170,7 +170,16 @@ app.get("/api/group/:code", limit(600), async (req, res) => {
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, questions: BANK.length }));
 
-app.use(express.static(join(here, "public"), { maxAge: "1h", etag: true }));
+// Everything lives at the repo root, so serve the browser files by name rather
+// than exposing the directory (which would publish server.js and friends).
+const SERVE = { "/": ["index.html", "text/html; charset=utf-8"],
+                "/index.html": ["index.html", "text/html; charset=utf-8"],
+                "/app.js": ["app.js", "text/javascript; charset=utf-8"],
+                "/data.js": ["data.js", "text/javascript; charset=utf-8"] };
+app.get(Object.keys(SERVE), (req, res) => {
+  const [file, type] = SERVE[req.path];
+  res.type(type).sendFile(join(here, file), { maxAge: "1h" });
+});
 app.use((_req, res) => res.status(404).json({ error: "Not found." }));
 app.use((err, _req, res, _next) => {
   console.error(err);
